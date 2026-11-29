@@ -1,0 +1,56 @@
+/* Paleta, tipografía, espaciados y efectos de RestoGest.
+   Los colores de texto sobre fondo cumplen contraste WCAG AA. */
+
+:root {
+  --color-primario: #9a3412;
+  --color-primario-hover: #7c2d12;
+  --color-primario-suave: #ffedd5;
+  --color-secundario: #3f2a1d;
+  --color-secundario-hover: #2c1c13;
+  --color-acento: #d97706;
+  --color-acento-hover: #b45309;
+  --color-acento-texto: #1c1917;
+  --color-exito: #166534;
+  --color-exito-suave: #dcfce7;
+  --color-alerta: #b45309;
+  --color-alerta-suave: #fef3c7;
+  --color-peligro: #b91c1c;
+  --color-peligro-hover: #991b1b;
+  --color-peligro-suave: #fee2e2;
+  --color-info-suave: #ffedd5;
+  --color-neutro: #44403c;
+  --color-neutro-suave: #e7e5e4;
+  --color-texto: #1c1917;
+  --color-texto-suave: #57534e;
+  --color-texto-inverso: #fffaf5;
+  --color-borde: #e7e5e4;
+  --color-fondo: #fbf7f2;
+  --color-superficie: #ffffff;
+  --color-fila-alerta: #fff7ed;
+  --color-sombra: rgb(63 42 29 / 12%);
+
+  --fuente-titulo: "Poppins", "Segoe UI", sans-serif;
+  --fuente-texto: "Inter", "Segoe UI", sans-serif;
+
+  --espacio-2: 0.25rem;
+  --espacio-4: 0.5rem;
+  --espacio-8: 0.75rem;
+  --espacio-12: 1rem;
+  --espacio-16: 1.25rem;
+  --espacio-20: 1.5rem;
+  --espacio-24: 2rem;
+  --espacio-32: 2.5rem;
+
+  --radio-sm: 8px;
+  --radio-md: 12px;
+  --radio-lg: 18px;
+  --radio-pill: 999px;
+
+  --sombra-sm: 0 1px 2px var(--color-sombra);
+  --sombra-md: 0 8px 24px var(--color-sombra);
+  --sombra-lg: 0 18px 50px rgb(63 42 29 / 18%);
+
+  --ancho-sidebar: 260px;
+  --alto-header: 72px;
+  --transicion: 0.18s ease;
+}

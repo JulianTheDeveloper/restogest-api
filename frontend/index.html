@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ingreso · RestoGest</title>
+  <link rel="icon" href="assets/img/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <main class="login-pagina">
+    <section class="login-panel">
+      <div>
+        <img src="assets/img/logo.svg" alt="" width="64" height="64">
+        <h1>RestoGest</h1>
+        <p>Pedidos, cocina, inventario y caja en un solo lugar para restaurantes pequeños y medianos.</p>
+      </div>
+      <p>Proyecto formativo SENA · Análisis y Desarrollo de Software</p>
+    </section>
+    <section class="login-formulario">
+      <div class="login-caja">
+        <h2>Ingresar</h2>
+        <p class="texto-suave">Elige el rol con el que vas a trabajar. La contraseña de las cuentas de demostración es 123456.</p>
+        <div class="cuentas-demo">
+          <button type="button" class="btn btn-fantasma cuenta-demo" data-cuenta="admin@restogest.com|Administrador">Laura Gómez · Administrador</button>
+          <button type="button" class="btn btn-fantasma cuenta-demo" data-cuenta="mesero@restogest.com|Mesero">Camilo Rojas · Mesero</button>
+          <button type="button" class="btn btn-fantasma cuenta-demo" data-cuenta="cocina@restogest.com|Cocina">Andrea Ruiz · Cocina</button>
+          <button type="button" class="btn btn-fantasma cuenta-demo" data-cuenta="cajero@restogest.com|Cajero">Julián Pérez · Cajero</button>
+        </div>
+        <form id="form-login" class="formulario" novalidate>
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" autocomplete="username" aria-describedby="error-correo">
+            <p class="campo-error" id="error-correo"></p>
+          </div>
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <input id="clave" name="clave" type="password" autocomplete="current-password" aria-describedby="error-clave">
+            <p class="campo-error" id="error-clave"></p>
+          </div>
+          <div class="campo">
+            <label for="rol">Rol</label>
+            <select id="rol" name="rol" aria-describedby="error-rol">
+              <option value="">Selecciona un rol</option>
+            </select>
+            <p class="campo-error" id="error-rol"></p>
+          </div>
+          <button type="submit" class="btn btn-primario btn-bloque">Entrar</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>
