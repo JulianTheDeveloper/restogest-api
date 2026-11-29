@@ -33,7 +33,7 @@ src/repositories    SQL con parámetros ?
 MySQL restogest     Pool único en src/config/db.js
 ```
 
-El pool es un singleton: `getPool()` crea la conexión la primera vez y el resto de la aplicación reutiliza esa instancia. `server.js` solo escucha el puerto; las pruebas importan `src/app.js` sin abrir el puerto.
+El pool es un singleton: `getPool()` crea la conexión la primera vez y el resto de la aplicación reutiliza esa instancia. En Vercel el mismo módulo sigue vivo entre invocaciones, con un máximo de 5 conexiones. `server.js` solo escucha el puerto cuando se ejecuta en local (`require.main === module`). Las pruebas y `api/index.js` importan la app sin abrir el puerto.
 
 ## Tecnologías por capa
 
@@ -52,7 +52,9 @@ El pool es un singleton: `getPool()` crea la conexión la primera vez y el resto
 
 ```
 restogest-api/
-├── server.js
+├── api/index.js              Vercel: exporta Express, sin listen
+├── server.js                 Local: escucha el puerto
+├── vercel.json               /api hacia la función; el front sale de frontend/
 ├── src/
 │   ├── app.js
 │   ├── config/db.js
@@ -88,11 +90,13 @@ En PowerShell el equivalente de `copy` es `Copy-Item .env.example .env`.
 
 | Variable | Uso |
 | --- | --- |
-| `PORT` | Puerto HTTP. Por defecto 3000. |
+| `PORT` | Puerto HTTP local. Por defecto 3000. En Vercel no hace falta. |
 | `DB_HOST` | Servidor MySQL. |
-| `DB_USER` | Usuario de la base. |
+| `DB_PORT` | Puerto MySQL. Por defecto 3306. En TiDB Cloud Starter es 4000. |
+| `DB_USER` | Usuario de la base. En TiDB incluye el prefijo del clúster. |
 | `DB_PASSWORD` | Contraseña. No se sube al repositorio. |
 | `DB_NAME` | Nombre de la base: `restogest`. |
+| `DB_SSL` | `true` activa TLS (obligatorio en TiDB). En local déjalo en `false`. |
 | `JWT_SECRET` | Clave para firmar los tokens. |
 | `JWT_EXPIRES` | Vigencia del token. Por defecto `8h`. |
 
@@ -199,15 +203,112 @@ El mesero solo cancela pedidos que él creó. El precio de cada línea se toma d
 | --- | --- | --- |
 | Desarrollo | `npm run dev` con el `.env` local | MySQL `restogest` |
 | Pruebas | `npm test` | Simulada con Jest. `JWT_SECRET` lo fija `tests/setup-env.js` |
-| Ejecución | `npm start` | La misma MySQL del `.env` |
+| Ejecución local | `npm start` | La misma MySQL del `.env` |
+| Producción | Vercel, una sola URL pública | MySQL gestionado. Ver la sección siguiente. |
 
-No hay un ambiente de producción separado en este entregable. Para llevarlo a un servidor basta con cambiar `.env` (secreto del JWT, usuario de MySQL y puerto) y no publicar ese archivo.
+El `.env` local no se publica. En Vercel las mismas variables se cargan en el panel del proyecto.
 
 ## Flujo de un pedido
 
 1. El mesero entra, arma la cuenta en Nuevo pedido y la envía. Queda en `pendiente`.
 2. Cocina la pasa a `en_preparacion` y después a `servido`.
 3. El cajero registra el pago por el mismo total. El pedido queda en `pagado`.
+
+## Despliegue en Vercel
+
+La API y el front quedan en la misma URL. `/` abre el ingreso, `/pages/pedidos.html` abre esa pantalla y `/api/...` entra a Express. `frontend/js/api.js` pide rutas relativas que empiezan por `/api`, así que no hay que cambiar la URL entre local y producción.
+
+`vercel.json` deja el proyecto sin framework y sin comando de build. Publica la carpeta `frontend/` en la raíz del sitio y reescribe `/api/(.*)` a la función `api/index.js` (en Vercel esa función se publica en la ruta `/api`). `express.static` sigue sirviendo el front cuando corres `npm start`; en Vercel los estáticos los entrega la CDN y `express.static` no se usa.
+
+Vercel no incluye MySQL. La opción gratuita más simple, de las tres habituales, es **TiDB Cloud Starter** (antes Serverless):
+
+- Aiven ya no deja crear MySQL en el plan gratis (cerrado a servicios nuevos el 6 de noviembre de 2026; los que quedan se apagan el 21 de diciembre de 2026).
+- Railway tiene plan de $0, pero la base se duerme a los pocos minutos y el crédito mensual es de 1 dólar. El primer request después de dormir suele fallar por tiempo de espera.
+- TiDB Starter no pide tarjeta, trae editor SQL en el navegador y exige TLS. El esquema de RestoGest cabe de sobra en la cuota gratuita.
+
+### 1. Crear la base en TiDB Cloud Starter
+
+1. Entra a [tidbcloud.com](https://tidbcloud.com) y crea una cuenta. Puede ser con GitHub. No pide tarjeta para el plan Starter.
+2. Crea una instancia **Starter** con compatibilidad **MySQL**. Si deja elegir región, una de AWS en el este de Estados Unidos basta.
+3. Cuando pase a disponible, ábrela y pulsa **Connect**.
+4. Deja el tipo de conexión en **Public**.
+5. Pulsa **Generate Password** y guarda la contraseña. No se vuelve a mostrar. Si la pierdes, usa **Reset Password**.
+6. Anota estos datos del cuadro de conexión. El usuario no es `root` a secas: lleva un prefijo.
+
+| Dato | Dónde está | Ejemplo | Variable en Vercel |
+| --- | --- | --- | --- |
+| Host | Hostname del connection string | `gateway01.us-east-1.prod.aws.tidbcloud.com` | `DB_HOST` |
+| Puerto | Siempre 4000 en Starter | `4000` | `DB_PORT` |
+| Usuario | Incluye el prefijo del clúster | `3A1bCdEf.root` | `DB_USER` |
+| Contraseña | La que generaste | (no la pegues en el repo) | `DB_PASSWORD` |
+| Base | La crea el script | `restogest` | `DB_NAME` |
+| SSL | El endpoint público solo acepta TLS | no hace falta bajar un certificado | `DB_SSL=true` |
+
+El certificado lo firma Let's Encrypt. Node lo acepta con `DB_SSL=true`; no hay que subir un archivo `.pem`.
+
+7. En el mismo flujo de conexión abre la lista de IP permitidas (IP Access List o Firewall) y agrega `0.0.0.0/0`. Vercel no tiene una IP fija. Si solo dejas la IP de tu casa, el sitio desplegado no podrá conectar. Con `0.0.0.0/0` también puedes importar el SQL desde tu PC.
+
+### 2. Importar `database/restogest.sql`
+
+El script usa InnoDB y `utf8mb4`. Trae `CREATE DATABASE` y `USE restogest`. Si el editor los rechaza, crea la base `restogest` en el panel, selecciónala, borra esas dos sentencias y ejecuta el resto.
+
+**Desde el SQL Editor de TiDB** (lo más directo): abre **SQL Editor**, pega el contenido de `database/restogest.sql` y ejecútalo. El archivo está en UTF-8; no lo pases por un editor que lo convierta a ANSI, porque los nombres de platos llevan tildes y emojis.
+
+**Desde MySQL Workbench**, si lo prefieres:
+
+1. MySQL Connections → el signo `+`.
+2. Hostname, puerto `4000` y el usuario completo. Guarda la contraseña.
+3. En la pestaña SSL, elige **Require**.
+4. Prueba la conexión. Si falla, revisa que `0.0.0.0/0` ya esté en la lista de IP.
+5. File → Open SQL Script → `database/restogest.sql` → el rayo para ejecutarlo.
+
+Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir las cinco cuentas. La contraseña de todas es `123456`.
+
+### 3. Importar el repositorio en Vercel
+
+1. Entra a [vercel.com](https://vercel.com) con la misma cuenta de GitHub del repositorio.
+2. Add New → Project → Import `restogest-api`.
+3. Framework Preset: **Other**.
+4. Build Command: vacío. Si el formulario trae uno, activa el override y bórralo.
+5. Output Directory: `frontend`.
+6. Root Directory: la raíz del repo. No hace falta cambiarla.
+7. Environment Variables, sin comillas:
+
+| Nombre | Valor |
+| --- | --- |
+| `DB_HOST` | el host de TiDB |
+| `DB_PORT` | `4000` |
+| `DB_USER` | el usuario con prefijo |
+| `DB_PASSWORD` | la contraseña generada |
+| `DB_NAME` | `restogest` |
+| `DB_SSL` | `true` |
+| `JWT_SECRET` | una frase larga que inventes, distinta a la del `.env.example` |
+| `JWT_EXPIRES` | `8h` |
+
+8. Deploy. Al terminar, Vercel muestra la URL, por ejemplo `https://restogest-api.vercel.app`. En Settings → General puedes renombrar el proyecto si quieres otro subdominio y el nombre está libre.
+
+`PORT` no se configura en Vercel. El `.env` de tu máquina no se sube: `.gitignore` lo excluye.
+
+### 4. Probar la URL pública
+
+1. Abre la URL en el navegador. Debe salir el ingreso de RestoGest.
+2. Entra con `admin@restogest.com`, contraseña `123456` y rol Administrador. Tiene que abrir el dashboard.
+3. Abre `https://TU-PROYECTO.vercel.app/pages/pedidos.html` ya con la sesión, o entra de nuevo y navega hasta Pedidos.
+4. En Postman, `POST https://TU-PROYECTO.vercel.app/api/auth/login` con cabecera `Content-Type: application/json` y este cuerpo:
+
+```json
+{
+  "correo": "admin@restogest.com",
+  "clave": "123456",
+  "rol": "Administrador"
+}
+```
+
+La respuesta correcta es `200` con `token` y `usuario`. Un `GET` a `/api/salud` responde `{ "ok": true, "servicio": "restogest" }` sin usar la base.
+
+Si el login responde 500, abre el deployment en Vercel → Logs. Lo más común es `DB_SSL` distinto de `true`, el usuario sin el prefijo, la base sin importar, o la lista de IP sin `0.0.0.0/0`. El primer intento a veces tarda porque la instancia Starter despierta: espera unos segundos y repite.
+
+En local no cambia nada: `DB_SSL` se queda en `false`, el puerto en `3306` y `npm start` sigue abriendo [http://localhost:3000](http://localhost:3000). Si tu `.env` no tiene `DB_PORT` ni `DB_SSL`, el código usa esos valores por defecto.
 
 ## Control de versiones
 
