@@ -1,6 +1,9 @@
 /**
  * Pool de MySQL como singleton. No abre conexiones al cargar el módulo:
  * la primera consulta crea el pool y mysql2 pide las conexiones.
+ * En Vercel el módulo queda vivo entre invocaciones de la misma instancia,
+ * así que getPool() reutiliza ese pool. El límite es bajo a propósito:
+ * cada instancia serverless no debe acaparar conexiones del MySQL gestionado.
  */
 const mysql = require('mysql2/promise');
 require('dotenv').config();
@@ -9,16 +12,27 @@ require('dotenv').config();
 let pool = null;
 
 function configuracion() {
-  return {
+  const config = {
     host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'restogest',
     waitForConnections: true,
-    connectionLimit: 10,
+    connectionLimit: 5,
+    enableKeepAlive: true,
     decimalNumbers: true,
     dateStrings: true
   };
+
+  if (String(process.env.DB_SSL || '').toLowerCase() === 'true') {
+    config.ssl = {
+      minVersion: 'TLSv1.2',
+      rejectUnauthorized: true
+    };
+  }
+
+  return config;
 }
 
 /**

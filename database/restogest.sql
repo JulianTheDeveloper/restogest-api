@@ -1,6 +1,15 @@
 -- RestoGest: esquema y datos de ejemplo.
 -- Contraseña de todas las cuentas de demostración: 123456 (bcrypt).
--- mysql -u root -p < database/restogest.sql
+-- Motor InnoDB y utf8mb4 para que el mismo script sirva en MySQL local
+-- y en un MySQL gestionado (TiDB Cloud Starter, por ejemplo).
+--
+-- Local:
+--   mysql -u root -p --default-character-set=utf8mb4 < database/restogest.sql
+--
+-- En un servicio gestionado: conéctate a la base `restogest` (créala en el
+-- panel si todavía no existe). Si CREATE DATABASE o USE fallan porque el
+-- usuario no tiene ese permiso, borra esas dos sentencias y ejecuta el resto
+-- ya conectado a `restogest`.
 
 CREATE DATABASE IF NOT EXISTS restogest
   CHARACTER SET utf8mb4
@@ -9,6 +18,7 @@ CREATE DATABASE IF NOT EXISTS restogest
 USE restogest;
 
 SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS pagos;
 DROP TABLE IF EXISTS detalle_pedido;
@@ -20,17 +30,19 @@ DROP TABLE IF EXISTS categorias;
 DROP TABLE IF EXISTS usuarios;
 DROP TABLE IF EXISTS roles;
 
+SET FOREIGN_KEY_CHECKS = 1;
+
 CREATE TABLE roles (
   id_rol INT AUTO_INCREMENT PRIMARY KEY,
   codigo VARCHAR(30) NOT NULL UNIQUE,
   nombre VARCHAR(50) NOT NULL UNIQUE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE categorias (
   id_categoria INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(80) NOT NULL UNIQUE,
   descripcion VARCHAR(300) NOT NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE usuarios (
   id_usuario INT AUTO_INCREMENT PRIMARY KEY,
@@ -44,7 +56,7 @@ CREATE TABLE usuarios (
   estado ENUM('activo', 'inactivo') NOT NULL DEFAULT 'activo',
   fecha_registro DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles (id_rol)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE productos (
   id_producto INT AUTO_INCREMENT PRIMARY KEY,
@@ -55,7 +67,7 @@ CREATE TABLE productos (
   disponible TINYINT(1) NOT NULL DEFAULT 1,
   imagen VARCHAR(32) NOT NULL DEFAULT '🍽️',
   CONSTRAINT fk_productos_categoria FOREIGN KEY (id_categoria) REFERENCES categorias (id_categoria)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE inventario (
   id_inventario INT AUTO_INCREMENT PRIMARY KEY,
@@ -63,7 +75,7 @@ CREATE TABLE inventario (
   stock INT NOT NULL DEFAULT 0,
   stock_minimo INT NOT NULL DEFAULT 0,
   CONSTRAINT fk_inventario_producto FOREIGN KEY (id_producto) REFERENCES productos (id_producto)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE turnos (
   id_turno INT AUTO_INCREMENT PRIMARY KEY,
@@ -72,7 +84,7 @@ CREATE TABLE turnos (
   hora_inicio TIME NOT NULL,
   hora_fin TIME NOT NULL,
   CONSTRAINT fk_turnos_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE pedidos (
   id_pedido INT AUTO_INCREMENT PRIMARY KEY,
@@ -82,7 +94,7 @@ CREATE TABLE pedidos (
   estado ENUM('pendiente', 'en_preparacion', 'servido', 'pagado', 'cancelado') NOT NULL DEFAULT 'pendiente',
   total DECIMAL(12, 2) NOT NULL DEFAULT 0,
   CONSTRAINT fk_pedidos_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios (id_usuario)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE detalle_pedido (
   id_detalle INT AUTO_INCREMENT PRIMARY KEY,
@@ -92,7 +104,7 @@ CREATE TABLE detalle_pedido (
   precio_unitario DECIMAL(12, 2) NOT NULL,
   CONSTRAINT fk_detalle_pedido FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido),
   CONSTRAINT fk_detalle_producto FOREIGN KEY (id_producto) REFERENCES productos (id_producto)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE pagos (
   id_pago INT AUTO_INCREMENT PRIMARY KEY,
@@ -101,7 +113,7 @@ CREATE TABLE pagos (
   monto DECIMAL(12, 2) NOT NULL,
   fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_pagos_pedido FOREIGN KEY (id_pedido) REFERENCES pedidos (id_pedido)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO roles (id_rol, codigo, nombre) VALUES
   (1, 'admin', 'Administrador'),

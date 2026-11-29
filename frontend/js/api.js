@@ -1,16 +1,17 @@
 /**
  * Cliente HTTP de RestoGest.
- * La URL base se puede cambiar antes de cargar este archivo:
+ * Las rutas ya empiezan por /api y la base va vacía: la petición es relativa
+ * al mismo origen, en local (Express) y en Vercel.
+ * Para apuntar a otro servidor, antes de cargar este archivo:
  * window.RESTOGES_API_URL = 'http://localhost:3000';
- * Si la página se abre desde Express, usa el mismo origen.
  */
 const Api = (() => {
   const TOKEN = 'restogest-token';
 
   function urlBase() {
     if (window.RESTOGES_API_URL) return String(window.RESTOGES_API_URL).replace(/\/$/, '');
-    if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
-    return 'http://localhost:3000';
+    if (location.protocol === 'file:') return 'http://localhost:3000';
+    return '';
   }
 
   function token() {
