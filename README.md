@@ -150,7 +150,21 @@ La contraseña no está en el repositorio ni en la pantalla de ingreso. Los boto
 npm test
 ```
 
-Jest ejecuta `tests/` con cobertura. No usa MySQL: el login y el listado de productos reciben repositorios simulados. Las reglas del pedido (total y cambios de estado) y los middlewares de token y rol se prueban aparte.
+Jest ejecuta `tests/` con cobertura. No usa MySQL: el login y el listado de productos reciben repositorios simulados. Las reglas del pedido (total y cambios de estado), los middlewares de token y rol, el listado de pagos por rol y el calentamiento del pool se prueban aparte. Otra prueba revisa que ningún archivo público traiga la contraseña de demostración.
+
+La integración continua (`.github/workflows/ci.yml`) corre `npm ci`, el lint y `npm test` en cada push y en cada pull request. `master` solo recibe cambios con esa marca en verde.
+
+### Pruebas contra la URL pública
+
+La colección de Newman está en `tests/postman/`. Solo hace login y lecturas, y no guarda la contraseña: se pasa al ejecutarla.
+
+```bash
+npx newman run tests/postman/restogest.postman_collection.json --env-var clave=<contraseña>
+```
+
+## Proceso de trabajo
+
+La secuencia (diseño, revisión, código, revisión, pruebas, integración continua, despliegue y verificación) está en `docs/PROCESO.md`. La lista que se pasa antes de cada commit está en `docs/LISTA_REVISION.md` y los tiempos en `docs/REGISTRO_TIEMPOS.md`.
 
 ## Endpoints
 
@@ -159,6 +173,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | Método | Ruta | Rol | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/api/salud` | Público | Comprueba que el proceso responde |
+| GET | `/api/salud/base` | Público | Abre o reutiliza el pool y responde cuánto tardó `SELECT 1` |
 | GET | `/api/roles` | Público | Lista los roles del ingreso |
 | POST | `/api/auth/login` | Público | Correo, contraseña y rol. Devuelve el token |
 | GET | `/api/auth/perfil` | Autenticado | Datos del token |
@@ -186,7 +201,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | POST | `/api/pedidos` | admin, mesero | Crea el pedido y calcula el total |
 | PATCH | `/api/pedidos/:id/estado` | Según el paso | Cambia el estado si la transición es válida |
 | DELETE | `/api/pedidos/:id` | admin | Lo elimina si no tiene pago |
-| GET | `/api/pagos` | Autenticado | Pagos registrados |
+| GET | `/api/pagos` | admin, cajero | Pagos registrados |
 | POST | `/api/pagos` | admin, cajero | Cobra un pedido servido por el total exacto |
 
 Estados de un pedido: `pendiente`, `en_preparacion`, `servido`, `pagado`, `cancelado`.
@@ -316,3 +331,13 @@ En local no cambia nada: `DB_SSL` se queda en `false`, el puerto en `3306` y `np
 ## Control de versiones
 
 No se versionan `node_modules/`, `.env` ni `coverage/`. Los mensajes de commit usan el prefijo `feat:`, `fix:`, `test:` o `docs:`.
+
+## Arranque en frío
+
+En Vercel la primera petición después de un rato sin uso tiene que arrancar la función y abrir la conexión TLS a TiDB, y puede tardar más de 3 s. Lo que se hizo:
+
+- `api/index.js` abre la conexión a la base mientras la función arranca (`precalentar()` en `src/config/db.js`).
+- El pool mantiene la conexión viva y tiene un tope de espera de 10 s.
+- `.github/workflows/mantener-caliente.yml` pide `/api/salud/base` cada 10 minutos para que la función no se enfríe.
+
+Qué no resuelve: GitHub no garantiza la hora de las ejecuciones programadas, Vercel puede reciclar la instancia cuando quiera y un despliegue nuevo siempre empieza en frío. Reduce los arranques lentos, no los elimina.
