@@ -1,0 +1,532 @@
+{
+  "info": {
+    "name": "RestoGest API - Pruebas contra la URL pública",
+    "description": "Pruebas de humo y de control de roles contra la URL pública de RestoGest. Solo login y lecturas; no crea, modifica ni elimina datos. La contraseña de las cuentas de demostración llega por la variable `clave` (newman run ... --env-var clave=<contraseña>) y no se guarda en el archivo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://restogest-api.vercel.app"
+    },
+    {
+      "key": "clave",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenCajero",
+      "value": ""
+    },
+    {
+      "key": "tokenMesero",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Salud del servicio",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/salud"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El servicio responde ok y se identifica como restogest', function () {",
+              "  pm.expect(cuerpo.ok).to.eql(true);",
+              "  pm.expect(cuerpo.servicio).to.eql('restogest');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login válido (administrador)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Administrador\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('Devuelve un token JWT en texto', function () {",
+              "  pm.expect(cuerpo.token).to.be.a('string');",
+              "  pm.expect(cuerpo.token.length).to.be.above(20);",
+              "});",
+              "pm.test('El usuario es el administrador y no trae la contraseña', function () {",
+              "  pm.expect(cuerpo.usuario).to.be.an('object');",
+              "  pm.expect(cuerpo.usuario.correo).to.eql('admin@restogest.com');",
+              "  pm.expect(cuerpo.usuario.rol).to.eql('admin');",
+              "  pm.expect(cuerpo.usuario.rolNombre).to.eql('Administrador');",
+              "  pm.expect(cuerpo.usuario.contrasena).to.be.undefined;",
+              "});",
+              "if (cuerpo && cuerpo.token) {",
+              "  pm.collectionVariables.set('token', cuerpo.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login con contraseña incorrecta",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"incorrecta\",\n  \"rol\": \"Administrador\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El mensaje indica correo o contraseña incorrectos', function () {",
+              "  pm.expect(cuerpo.error).to.match(/contraseña/i);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Productos sin token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El mensaje indica que no hay autenticación', function () {",
+              "  pm.expect(cuerpo.error).to.eql('No autenticado');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar productos con token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('La respuesta es un arreglo de productos', function () {",
+              "  pm.expect(cuerpo).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar categorías con token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/categorias"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('La respuesta es un arreglo de categorías', function () {",
+              "  pm.expect(cuerpo).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listar pedidos con token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pedidos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('La respuesta es un arreglo de pedidos', function () {",
+              "  pm.expect(cuerpo).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Salud con la base",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/salud/base"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('La base está conectada', function () {",
+              "  pm.expect(pm.response.json().base).to.eql('conectada');",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login válido (cajero)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"cajero@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Cajero\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El rol del usuario es cajero', function () {",
+              "  pm.expect(cuerpo.usuario.rol).to.eql('cajero');",
+              "});",
+              "if (cuerpo && cuerpo.token) {",
+              "  pm.collectionVariables.set('tokenCajero', cuerpo.token);",
+              "}",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login válido (mesero)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"mesero@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Mesero\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El rol del usuario es mesero', function () {",
+              "  pm.expect(cuerpo.usuario.rol).to.eql('mesero');",
+              "});",
+              "if (cuerpo && cuerpo.token) {",
+              "  pm.collectionVariables.set('tokenMesero', cuerpo.token);",
+              "}",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagos con administrador (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pagos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Devuelve un arreglo de pagos', function () {",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagos con cajero (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenCajero}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pagos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Devuelve un arreglo de pagos', function () {",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagos con mesero (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{tokenMesero}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/pagos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 403', function () {",
+              "  pm.response.to.have.status(403);",
+              "});",
+              "pm.test('El mensaje indica falta de permiso', function () {",
+              "  pm.expect(pm.response.json().error).to.match(/permiso/i);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagos sin token (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pagos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ruta inexistente",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/no-existe"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El estado es 404', function () {",
+              "  pm.response.to.have.status(404);",
+              "});",
+              "pm.test('La respuesta llega en menos de 3 segundos', function () {",
+              "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+              "});",
+              "const cuerpo = pm.response.json();",
+              "pm.test('El mensaje indica que la ruta no existe', function () {",
+              "  pm.expect(cuerpo.error).to.eql('Ruta no encontrada');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
