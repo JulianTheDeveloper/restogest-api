@@ -122,3 +122,45 @@ describe('autorización por rol', () => {
     expect(respuesta.status).toBe(403);
   });
 });
+
+describe('GET /api/pagos (DEF-04)', () => {
+  const pagoRepo = require('../src/repositories/pago.repository');
+  const fila = {
+    id_pago: 1,
+    id_pedido: 2,
+    numero_mesa: 3,
+    metodo: 'efectivo',
+    monto: 45000,
+    total: 45000,
+    fecha: '2026-01-01 12:00:00'
+  };
+
+  beforeEach(() => {
+    jest.spyOn(pagoRepo, 'listar').mockResolvedValue([fila]);
+  });
+
+  test.each(['admin', 'cajero'])('el rol %s puede listar los pagos', async (rol) => {
+    const respuesta = await request(app)
+      .get('/api/pagos')
+      .set('Authorization', `Bearer ${tokenDe(rol)}`);
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body).toHaveLength(1);
+    expect(respuesta.body[0].monto).toBe(45000);
+  });
+
+  test.each(['mesero', 'cocina'])('el rol %s recibe 403 y no se consulta la base', async (rol) => {
+    const respuesta = await request(app)
+      .get('/api/pagos')
+      .set('Authorization', `Bearer ${tokenDe(rol)}`);
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error).toBe('No tienes permiso para esta acción');
+    expect(pagoRepo.listar).not.toHaveBeenCalled();
+  });
+
+  test('responde 401 si no se envía token', async () => {
+    const respuesta = await request(app).get('/api/pagos');
+    expect(respuesta.status).toBe(401);
+  });
+});
