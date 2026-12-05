@@ -1,0 +1,21 @@
+name: Mantener caliente
+
+# Pide /api/salud/base cada 10 minutos para que la función de Vercel y su conexión
+# a la base no se enfríen entre usos. GitHub no garantiza la hora exacta de las
+# ejecuciones programadas, así que esto reduce los arranques en frío y no los elimina.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: ping
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pedir la salud con la base
+        run: |
+          curl --fail --silent --show-error --max-time 20 \
+            --retry 2 --retry-delay 5 \
+            --write-out '\nHTTP %{http_code} en %{time_total} s\n' \
+            https://restogest-api.vercel.app/api/salud/base
