@@ -14,3 +14,13 @@ Los minutos salen del reloj de la sesión. Las horas son las del equipo de traba
 | 6 | Código y pruebas | DEF-03: quitar la contraseña del cliente, el README y el SQL, y vigilarlo con una prueba | 23:22 | 23:23 | 1 | 0 |
 | 7 | Código y pruebas | DEF-05: calentar el pool, `/api/salud/base`, mantenimiento en caliente | 23:23 | 23:24 | 1 | 0 |
 | 8 | Código y pruebas | Colección de Newman en el repositorio con el control de roles | 23:24 | 23:24 | 1 | 0 |
+| 9 | Integración continua | Pull request 1: pruebas en verde y mezcla en `master` | 23:24 | 23:25 | 1 | 0 |
+| 10 | Despliegue y verificación | Vercel publica; Newman, roles en `/api/pagos`, pantalla de ingreso y ráfaga de logins | 23:25 | 23:27 | 2 | 0 |
+
+## Defectos de la sesión
+
+| Código | Fase en que se halló | Fase en que se corrigió | Estado |
+| --- | --- | --- | --- |
+| DEF-03 | Pruebas | Código | Cerrado: sin contraseña en la pantalla, el cliente, el README ni el SQL |
+| DEF-04 | Pruebas | Código | Cerrado: 403 para mesero y cocina, verificado en la dirección pública |
+| DEF-05 | Pruebas | Código y operación | Mitigado: reduce los arranques lentos, no los elimina |
