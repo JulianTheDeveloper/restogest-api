@@ -26,7 +26,7 @@ const usuarioAdmin = {
 };
 
 beforeAll(async () => {
-  usuarioAdmin.contrasena = await bcrypt.hash('123456', 4);
+  usuarioAdmin.contrasena = await bcrypt.hash('clave-de-prueba', 4);
 });
 
 describe('POST /api/auth/login', () => {
@@ -35,7 +35,7 @@ describe('POST /api/auth/login', () => {
 
     const respuesta = await request(app).post('/api/auth/login').send({
       correo: 'admin@restogest.com',
-      clave: '123456',
+      clave: 'clave-de-prueba',
       rol: 'Administrador'
     });
 
@@ -63,7 +63,7 @@ describe('POST /api/auth/login', () => {
 
     const respuesta = await request(app).post('/api/auth/login').send({
       correo: 'nadie@restogest.com',
-      clave: '123456'
+      clave: 'clave-de-prueba'
     });
 
     expect(respuesta.status).toBe(401);
