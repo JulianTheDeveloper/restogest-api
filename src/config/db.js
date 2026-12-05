@@ -2,7 +2,8 @@
  * Pool de MySQL como singleton. No abre conexiones al cargar el módulo:
  * la primera consulta crea el pool y mysql2 pide las conexiones.
  * En Vercel el módulo queda vivo entre invocaciones de la misma instancia,
- * así que getPool() reutiliza ese pool. El límite es bajo a propósito:
+ * así que getPool() reutiliza ese pool; precalentar() abre la primera conexión
+ * antes de que llegue la primera petición. El límite es bajo a propósito:
  * cada instancia serverless no debe acaparar conexiones del MySQL gestionado.
  */
 const mysql = require('mysql2/promise');
@@ -21,6 +22,8 @@ function configuracion() {
     waitForConnections: true,
     connectionLimit: 5,
     enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
+    connectTimeout: 10000,
     decimalNumbers: true,
     dateStrings: true
   };
@@ -41,6 +44,29 @@ function configuracion() {
 function getPool() {
   if (!pool) pool = mysql.createPool(configuracion());
   return pool;
+}
+
+/** @type {Promise<number>|null} */
+let calentamiento = null;
+
+/**
+ * Abre la primera conexión del pool con un `SELECT 1` y mide cuánto tarda.
+ * Si ya hay un calentamiento en curso o terminado, devuelve el mismo.
+ * Si falla, se olvida para que el próximo intento pueda reintentar.
+ * @returns {Promise<number>} milisegundos que tardó la consulta
+ */
+function precalentar() {
+  if (!calentamiento) {
+    const inicio = Date.now();
+    calentamiento = getPool()
+      .query('SELECT 1')
+      .then(() => Date.now() - inicio)
+      .catch((error) => {
+        calentamiento = null;
+        throw error;
+      });
+  }
+  return calentamiento;
 }
 
 /**
@@ -78,4 +104,4 @@ async function withTransaction(trabajo) {
   }
 }
 
-module.exports = { getPool, query, withTransaction };
+module.exports = { getPool, precalentar, query, withTransaction };

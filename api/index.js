@@ -5,5 +5,12 @@
  */
 require('dotenv').config();
 const app = require('../src/app');
+const { precalentar } = require('../src/config/db');
+
+// Abre la conexión a la base mientras la función arranca, no cuando llega el primer login.
+// Si falla, no se tumba la función: la primera consulta real lo intentará de nuevo.
+if (process.env.DB_HOST) {
+  precalentar().catch(() => {});
+}
 
 module.exports = app;
