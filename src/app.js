@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const path = require('path');
 const routes = require('./routes');
+const { precalentar } = require('./config/db');
+const { asyncHandler } = require('./utils/async-handler');
 const { errorMiddleware } = require('./middlewares/error.middleware');
 
 const app = express();
@@ -33,6 +35,18 @@ app.use(express.json());
 app.get('/api/salud', (req, res) => {
   res.json({ ok: true, servicio: 'restogest' });
 });
+
+/**
+ * Salud con la base: abre o reutiliza el pool y responde cuánto tardó.
+ * La usa el flujo de mantenimiento en caliente para que la función no se enfríe.
+ */
+app.get(
+  '/api/salud/base',
+  asyncHandler(async (req, res) => {
+    const ms = await precalentar();
+    res.json({ ok: true, servicio: 'restogest', base: 'conectada', primera_consulta_ms: ms });
+  })
+);
 
 app.use('/api', routes);
 
