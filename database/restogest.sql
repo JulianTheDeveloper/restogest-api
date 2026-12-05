@@ -1,5 +1,5 @@
 -- RestoGest: esquema y datos de ejemplo.
--- Contraseña de todas las cuentas de demostración: 123456 (bcrypt).
+-- Las contraseñas de las cuentas de demostración van cifradas con bcrypt.
 -- Motor InnoDB y utf8mb4 para que el mismo script sirva en MySQL local
 -- y en un MySQL gestionado (TiDB Cloud Starter, por ejemplo).
 --
@@ -121,7 +121,7 @@ INSERT INTO roles (id_rol, codigo, nombre) VALUES
   (3, 'cocina', 'Cocina'),
   (4, 'cajero', 'Cajero');
 
--- bcrypt de 123456. El mismo hash sirve para las cinco cuentas de demostración.
+-- Hash bcrypt compartido por las cinco cuentas de demostración.
 INSERT INTO usuarios (id_usuario, id_rol, nombres, apellidos, documento, correo, telefono, contrasena, estado) VALUES
   (1, 1, 'Laura', 'Gómez', '1010101010', 'admin@restogest.com', '3001112233', '$2b$10$kxfiR/RvBdiyv3gVtYCaC.WX/ktU9XdjHeJkqqfmWiXKJ/A0zqe3K', 'activo'),
   (2, 2, 'Camilo', 'Rojas', '2020202020', 'mesero@restogest.com', '3012223344', '$2b$10$kxfiR/RvBdiyv3gVtYCaC.WX/ktU9XdjHeJkqqfmWiXKJ/A0zqe3K', 'activo'),

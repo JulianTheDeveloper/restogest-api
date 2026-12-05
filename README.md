@@ -98,11 +98,12 @@ En PowerShell el equivalente de `copy` es `Copy-Item .env.example .env`.
 | `DB_NAME` | Nombre de la base: `restogest`. |
 | `DB_SSL` | `true` activa TLS (obligatorio en TiDB). En local déjalo en `false`. |
 | `JWT_SECRET` | Clave para firmar los tokens. |
+| `CLAVE_INICIAL` | Contraseña con la que la API crea los usuarios nuevos. Si no se define, usa la que traía el sistema. Conviene definirla en producción. |
 | `JWT_EXPIRES` | Vigencia del token. Por defecto `8h`. |
 
 ## Crear la base de datos
 
-El script crea las tablas, los cuatro roles y datos de ejemplo. La contraseña de las cuentas es `123456`, guardada con bcrypt.
+El script crea las tablas, los cuatro roles y datos de ejemplo. Las contraseñas de las cuentas de demostración van guardadas con bcrypt y no se publican aquí. Quien administra el entorno la define y se la entrega a quien deba entrar.
 
 ```bash
 mysql -u root -p --default-character-set=utf8mb4 < database/restogest.sql
@@ -132,12 +133,14 @@ Abre [http://localhost:3000](http://localhost:3000). El ingreso y las pantallas 
 
 ### Cuentas de demostración
 
-| Correo | Rol | Contraseña |
-| --- | --- | --- |
-| admin@restogest.com | Administrador | 123456 |
-| mesero@restogest.com | Mesero | 123456 |
-| cocina@restogest.com | Cocina | 123456 |
-| cajero@restogest.com | Cajero | 123456 |
+| Correo | Rol |
+| --- | --- |
+| admin@restogest.com | Administrador |
+| mesero@restogest.com | Mesero |
+| cocina@restogest.com | Cocina |
+| cajero@restogest.com | Cajero |
+
+La contraseña no está en el repositorio ni en la pantalla de ingreso. Los botones de la pantalla solo cargan el correo y el rol.
 
 `valentina@restogest.com` es una mesera inactiva: el ingreso debe rechazarse.
 
@@ -171,7 +174,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | GET | `/api/inventario` | Autenticado | Stock y mínimo |
 | PUT | `/api/inventario/:id` | admin | Ajusta stock y stock mínimo |
 | GET | `/api/usuarios` | admin | Personal, sin la contraseña |
-| POST | `/api/usuarios` | admin | Crea un usuario. Clave inicial 123456 |
+| POST | `/api/usuarios` | admin | Crea un usuario con la clave inicial del sistema |
 | PUT | `/api/usuarios/:id` | admin | Actualiza datos y estado |
 | DELETE | `/api/usuarios/:id` | admin | Lo elimina si no tiene pedidos ni turnos |
 | GET | `/api/turnos` | admin | Horarios |
@@ -262,7 +265,7 @@ El script usa InnoDB y `utf8mb4`. Trae `CREATE DATABASE` y `USE restogest`. Si e
 4. Prueba la conexión. Si falla, revisa que `0.0.0.0/0` ya esté en la lista de IP.
 5. File → Open SQL Script → `database/restogest.sql` → el rayo para ejecutarlo.
 
-Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir las cinco cuentas. La contraseña de todas es `123456`.
+Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir las cinco cuentas.
 
 ### 3. Importar el repositorio en Vercel
 
@@ -292,14 +295,14 @@ Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir l
 ### 4. Probar la URL pública
 
 1. Abre la URL en el navegador. Debe salir el ingreso de RestoGest.
-2. Entra con `admin@restogest.com`, contraseña `123456` y rol Administrador. Tiene que abrir el dashboard.
+2. Entra con `admin@restogest.com`, su contraseña y rol Administrador. Tiene que abrir el dashboard.
 3. Abre `https://TU-PROYECTO.vercel.app/pages/pedidos.html` ya con la sesión, o entra de nuevo y navega hasta Pedidos.
 4. En Postman, `POST https://TU-PROYECTO.vercel.app/api/auth/login` con cabecera `Content-Type: application/json` y este cuerpo:
 
 ```json
 {
   "correo": "admin@restogest.com",
-  "clave": "123456",
+  "clave": "<contraseña>",
   "rol": "Administrador"
 }
 ```
