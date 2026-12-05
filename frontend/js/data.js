@@ -104,11 +104,11 @@ const Datos = (() => {
         { id: 4, nombre: 'Postres', descripcion: 'Dulces de la casa.' }
       ],
       usuarios: [
-        { id: 1, nombre: 'Laura Gómez', correo: 'admin@restogest.com', telefono: '3001112233', rol_id: 1, estado: 'activo', clave: '123456' },
-        { id: 2, nombre: 'Camilo Rojas', correo: 'mesero@restogest.com', telefono: '3012223344', rol_id: 2, estado: 'activo', clave: '123456' },
-        { id: 3, nombre: 'Andrea Ruiz', correo: 'cocina@restogest.com', telefono: '3023334455', rol_id: 3, estado: 'activo', clave: '123456' },
-        { id: 4, nombre: 'Julián Pérez', correo: 'cajero@restogest.com', telefono: '3034445566', rol_id: 4, estado: 'activo', clave: '123456' },
-        { id: 5, nombre: 'Valentina Díaz', correo: 'valentina@restogest.com', telefono: '3045556677', rol_id: 2, estado: 'inactivo', clave: '123456' }
+        { id: 1, nombre: 'Laura Gómez', correo: 'admin@restogest.com', telefono: '3001112233', rol_id: 1, estado: 'activo' },
+        { id: 2, nombre: 'Camilo Rojas', correo: 'mesero@restogest.com', telefono: '3012223344', rol_id: 2, estado: 'activo' },
+        { id: 3, nombre: 'Andrea Ruiz', correo: 'cocina@restogest.com', telefono: '3023334455', rol_id: 3, estado: 'activo' },
+        { id: 4, nombre: 'Julián Pérez', correo: 'cajero@restogest.com', telefono: '3034445566', rol_id: 4, estado: 'activo' },
+        { id: 5, nombre: 'Valentina Díaz', correo: 'valentina@restogest.com', telefono: '3045556677', rol_id: 2, estado: 'inactivo' }
       ],
       productos: [
         { id: 1, nombre: 'Bandeja paisa', descripcion: 'Frijoles, arroz, carne molida, chicharrón, huevo, aguacate y arepa.', categoria_id: 1, precio: 32000, imagen: '🍛', disponible: true },

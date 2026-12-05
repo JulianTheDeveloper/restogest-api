@@ -33,9 +33,10 @@ document.addEventListener('DOMContentLoaded', () => {
     boton.addEventListener('click', () => {
       const partes = boton.dataset.cuenta.split('|');
       document.getElementById('correo').value = partes[0];
-      document.getElementById('clave').value = '123456';
+      document.getElementById('clave').value = '';
       selectRol.value = partes[1];
       limpiarErrores();
+      document.getElementById('clave').focus();
     });
   });
 
