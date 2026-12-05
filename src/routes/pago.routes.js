@@ -8,7 +8,7 @@ const { METODOS_PAGO } = require('../constants/estados');
 const router = express.Router();
 
 router.use(autenticar);
-router.get('/', asyncHandler(pagoController.listar));
+router.get('/', permitirRoles('admin', 'cajero'), asyncHandler(pagoController.listar));
 router.post(
   '/',
   permitirRoles('admin', 'cajero'),

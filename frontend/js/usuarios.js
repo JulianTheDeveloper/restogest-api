@@ -1,5 +1,5 @@
 /**
- * CRUD de usuarios. La contraseña inicial la cifra la API y es 123456.
+ * CRUD de usuarios. La contraseña inicial la cifra la API.
  */
 document.addEventListener('DOMContentLoaded', async () => {
   const sesion = Auth.exigir('usuarios');
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const usuario = id ? usuarios.find((item) => item.id === id) : null;
     UI.modal({
       titulo: usuario ? 'Editar usuario' : 'Nuevo usuario',
-      descripcion: usuario ? '' : 'La contraseña inicial será 123456.',
+      descripcion: usuario ? '' : 'Se crea con la contraseña inicial del sistema.',
       textoBoton: 'Guardar',
       campos: [
         { nombre: 'nombre', etiqueta: 'Nombre', tipo: 'text', requerido: true, valor: usuario ? usuario.nombre : '' },
@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (fallo && fallo.id_rol) return { rol_id: fallo.id_rol };
           return fallo;
         }
-        UI.toast(usuario ? 'Usuario actualizado' : 'Usuario creado. Contraseña inicial: 123456', 'exito');
+        UI.toast(usuario ? 'Usuario actualizado' : 'Usuario creado con la contraseña inicial del sistema', 'exito');
         await cargar();
         pintar();
       }

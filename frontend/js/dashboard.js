@@ -22,9 +22,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   try {
+    // Los pagos solo los leen admin y cajero. El mesero ve el resumen sin ventas.
+    const verVentas = sesion.rol === 'Administrador';
     const [pedidosCrudos, pagosCrudos, inventarioCrudo, productosCrudos] = await Promise.all([
       Api.get('/api/pedidos'),
-      Api.get('/api/pagos'),
+      verVentas ? Api.get('/api/pagos') : Promise.resolve([]),
       Api.get('/api/inventario'),
       Api.get('/api/productos')
     ]);
@@ -51,11 +53,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     raiz.innerHTML = `
       <section class="rejilla-metricas">
-        <article class="tarjeta metrica">
+        ${verVentas ? `<article class="tarjeta metrica">
           <div class="metrica-icono">${UI.icono('dinero')}</div>
           <strong>${UI.formatoCOP(ventas)}</strong>
           <span>Ventas del día</span>
-        </article>
+        </article>` : ''}
         <article class="tarjeta metrica">
           <div class="metrica-icono">${UI.icono('pedidos')}</div>
           <strong>${activos}</strong>

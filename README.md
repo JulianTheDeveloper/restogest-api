@@ -98,11 +98,12 @@ En PowerShell el equivalente de `copy` es `Copy-Item .env.example .env`.
 | `DB_NAME` | Nombre de la base: `restogest`. |
 | `DB_SSL` | `true` activa TLS (obligatorio en TiDB). En local déjalo en `false`. |
 | `JWT_SECRET` | Clave para firmar los tokens. |
+| `CLAVE_INICIAL` | Contraseña con la que la API crea los usuarios nuevos. Si no se define, usa la que traía el sistema. Conviene definirla en producción. |
 | `JWT_EXPIRES` | Vigencia del token. Por defecto `8h`. |
 
 ## Crear la base de datos
 
-El script crea las tablas, los cuatro roles y datos de ejemplo. La contraseña de las cuentas es `123456`, guardada con bcrypt.
+El script crea las tablas, los cuatro roles y datos de ejemplo. Las contraseñas de las cuentas de demostración van guardadas con bcrypt y no se publican aquí. Quien administra el entorno la define y se la entrega a quien deba entrar.
 
 ```bash
 mysql -u root -p --default-character-set=utf8mb4 < database/restogest.sql
@@ -132,12 +133,14 @@ Abre [http://localhost:3000](http://localhost:3000). El ingreso y las pantallas 
 
 ### Cuentas de demostración
 
-| Correo | Rol | Contraseña |
-| --- | --- | --- |
-| admin@restogest.com | Administrador | 123456 |
-| mesero@restogest.com | Mesero | 123456 |
-| cocina@restogest.com | Cocina | 123456 |
-| cajero@restogest.com | Cajero | 123456 |
+| Correo | Rol |
+| --- | --- |
+| admin@restogest.com | Administrador |
+| mesero@restogest.com | Mesero |
+| cocina@restogest.com | Cocina |
+| cajero@restogest.com | Cajero |
+
+La contraseña no está en el repositorio ni en la pantalla de ingreso. Los botones de la pantalla solo cargan el correo y el rol.
 
 `valentina@restogest.com` es una mesera inactiva: el ingreso debe rechazarse.
 
@@ -147,7 +150,21 @@ Abre [http://localhost:3000](http://localhost:3000). El ingreso y las pantallas 
 npm test
 ```
 
-Jest ejecuta `tests/` con cobertura. No usa MySQL: el login y el listado de productos reciben repositorios simulados. Las reglas del pedido (total y cambios de estado) y los middlewares de token y rol se prueban aparte.
+Jest ejecuta `tests/` con cobertura. No usa MySQL: el login y el listado de productos reciben repositorios simulados. Las reglas del pedido (total y cambios de estado), los middlewares de token y rol, el listado de pagos por rol y el calentamiento del pool se prueban aparte. Otra prueba revisa que ningún archivo público traiga la contraseña de demostración.
+
+La integración continua (`.github/workflows/ci.yml`) corre `npm ci`, el lint y `npm test` en cada push y en cada pull request. `master` solo recibe cambios con esa marca en verde.
+
+### Pruebas contra la URL pública
+
+La colección de Newman está en `tests/postman/`. Solo hace login y lecturas, y no guarda la contraseña: se pasa al ejecutarla.
+
+```bash
+npx newman run tests/postman/restogest.postman_collection.json --env-var clave=<contraseña>
+```
+
+## Proceso de trabajo
+
+La secuencia (diseño, revisión, código, revisión, pruebas, integración continua, despliegue y verificación) está en `docs/PROCESO.md`. La lista que se pasa antes de cada commit está en `docs/LISTA_REVISION.md` y los tiempos en `docs/REGISTRO_TIEMPOS.md`.
 
 ## Endpoints
 
@@ -156,6 +173,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | Método | Ruta | Rol | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/api/salud` | Público | Comprueba que el proceso responde |
+| GET | `/api/salud/base` | Público | Abre o reutiliza el pool y responde cuánto tardó `SELECT 1` |
 | GET | `/api/roles` | Público | Lista los roles del ingreso |
 | POST | `/api/auth/login` | Público | Correo, contraseña y rol. Devuelve el token |
 | GET | `/api/auth/perfil` | Autenticado | Datos del token |
@@ -171,7 +189,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | GET | `/api/inventario` | Autenticado | Stock y mínimo |
 | PUT | `/api/inventario/:id` | admin | Ajusta stock y stock mínimo |
 | GET | `/api/usuarios` | admin | Personal, sin la contraseña |
-| POST | `/api/usuarios` | admin | Crea un usuario. Clave inicial 123456 |
+| POST | `/api/usuarios` | admin | Crea un usuario con la clave inicial del sistema |
 | PUT | `/api/usuarios/:id` | admin | Actualiza datos y estado |
 | DELETE | `/api/usuarios/:id` | admin | Lo elimina si no tiene pedidos ni turnos |
 | GET | `/api/turnos` | admin | Horarios |
@@ -183,7 +201,7 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | POST | `/api/pedidos` | admin, mesero | Crea el pedido y calcula el total |
 | PATCH | `/api/pedidos/:id/estado` | Según el paso | Cambia el estado si la transición es válida |
 | DELETE | `/api/pedidos/:id` | admin | Lo elimina si no tiene pago |
-| GET | `/api/pagos` | Autenticado | Pagos registrados |
+| GET | `/api/pagos` | admin, cajero | Pagos registrados |
 | POST | `/api/pagos` | admin, cajero | Cobra un pedido servido por el total exacto |
 
 Estados de un pedido: `pendiente`, `en_preparacion`, `servido`, `pagado`, `cancelado`.
@@ -262,7 +280,7 @@ El script usa InnoDB y `utf8mb4`. Trae `CREATE DATABASE` y `USE restogest`. Si e
 4. Prueba la conexión. Si falla, revisa que `0.0.0.0/0` ya esté en la lista de IP.
 5. File → Open SQL Script → `database/restogest.sql` → el rayo para ejecutarlo.
 
-Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir las cinco cuentas. La contraseña de todas es `123456`.
+Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir las cinco cuentas.
 
 ### 3. Importar el repositorio en Vercel
 
@@ -292,14 +310,14 @@ Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir l
 ### 4. Probar la URL pública
 
 1. Abre la URL en el navegador. Debe salir el ingreso de RestoGest.
-2. Entra con `admin@restogest.com`, contraseña `123456` y rol Administrador. Tiene que abrir el dashboard.
+2. Entra con `admin@restogest.com`, su contraseña y rol Administrador. Tiene que abrir el dashboard.
 3. Abre `https://TU-PROYECTO.vercel.app/pages/pedidos.html` ya con la sesión, o entra de nuevo y navega hasta Pedidos.
 4. En Postman, `POST https://TU-PROYECTO.vercel.app/api/auth/login` con cabecera `Content-Type: application/json` y este cuerpo:
 
 ```json
 {
   "correo": "admin@restogest.com",
-  "clave": "123456",
+  "clave": "<contraseña>",
   "rol": "Administrador"
 }
 ```
@@ -313,3 +331,13 @@ En local no cambia nada: `DB_SSL` se queda en `false`, el puerto en `3306` y `np
 ## Control de versiones
 
 No se versionan `node_modules/`, `.env` ni `coverage/`. Los mensajes de commit usan el prefijo `feat:`, `fix:`, `test:` o `docs:`.
+
+## Arranque en frío
+
+En Vercel la primera petición después de un rato sin uso tiene que arrancar la función y abrir la conexión TLS a TiDB, y puede tardar más de 3 s. Lo que se hizo:
+
+- `api/index.js` abre la conexión a la base mientras la función arranca (`precalentar()` en `src/config/db.js`).
+- El pool mantiene la conexión viva y tiene un tope de espera de 10 s.
+- `.github/workflows/mantener-caliente.yml` pide `/api/salud/base` cada 10 minutos para que la función no se enfríe.
+
+Qué no resuelve: GitHub no garantiza la hora de las ejecuciones programadas, Vercel puede reciclar la instancia cuando quiera y un despliegue nuevo siempre empieza en frío. Reduce los arranques lentos, no los elimina.

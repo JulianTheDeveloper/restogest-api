@@ -4,7 +4,7 @@ Esta carpeta es el cliente web. Express la sirve en [http://localhost:3000](http
 
 `js/api.js` llama a la API con `fetch`. El token queda en `localStorage`. Un 401 devuelve al ingreso. `js/data.js` ya no se carga: queda solo como respaldo de la interfaz sin servidor.
 
-Contraseña de las cuentas de demostración: `123456`.
+Las cuentas de demostración usan la contraseña que fijó quien administra el entorno. No se publica en el repositorio.
 
 | Correo | Rol |
 | --- | --- |

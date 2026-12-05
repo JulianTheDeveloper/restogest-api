@@ -4,7 +4,7 @@ const rolRepo = require('../repositories/rol.repository');
 const AppError = require('../utils/app-error');
 const { nombreCompleto, partirNombre, fechaIso } = require('../utils/presentar');
 
-const CLAVE_INICIAL = '123456';
+const CLAVE_INICIAL = process.env.CLAVE_INICIAL || '123456';
 
 /**
  * @param {object} fila
@@ -79,7 +79,7 @@ async function crear(datos) {
   const id = await usuarioRepo.insertar({ ...preparado, contrasena });
   const usuario = await obtener(id);
   return {
-    mensaje: 'Usuario creado. Contraseña inicial: 123456',
+    mensaje: 'Usuario creado con la contraseña inicial del sistema',
     id_usuario: id,
     usuario
   };
