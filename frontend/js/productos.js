@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     titulo: 'Productos',
     subtitulo: 'Menú y precios del restaurante'
   });
-  raiz.innerHTML = '<p class="texto-suave">Cargando productos...</p>';
+  raiz.innerHTML = UI.cargando('Cargando productos...');
 
   const iconosBase = ['🍽️', '🍛', '🍲', '🥩', '🍗', '🥟', '🍌', '🌽', '🧃', '🥤', '🥥', '🍰', '🍮', '🍫', '🥗', '☕'];
   let texto = '';
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await cargar();
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
     return;
   }
 

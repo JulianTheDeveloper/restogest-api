@@ -140,7 +140,7 @@ Abre [http://localhost:3000](http://localhost:3000). El ingreso y las pantallas 
 | cocina@restogest.com | Cocina |
 | cajero@restogest.com | Cajero |
 
-La contraseña no está en el repositorio ni en la pantalla de ingreso. Los botones de la pantalla solo cargan el correo y el rol.
+La contraseña no está en el repositorio ni en la pantalla de ingreso. Los botones de la pantalla solo cargan el correo. El rol lo toma la cuenta al entrar.
 
 `valentina@restogest.com` es una mesera inactiva: el ingreso debe rechazarse.
 
@@ -174,8 +174,8 @@ El código de rol viaja dentro del JWT: `admin`, `mesero`, `cocina` o `cajero`.
 | --- | --- | --- | --- |
 | GET | `/api/salud` | Público | Comprueba que el proceso responde |
 | GET | `/api/salud/base` | Público | Abre o reutiliza el pool y responde cuánto tardó `SELECT 1` |
-| GET | `/api/roles` | Público | Lista los roles del ingreso |
-| POST | `/api/auth/login` | Público | Correo, contraseña y rol. Devuelve el token |
+| GET | `/api/roles` | Público | Lista los roles para el formulario de usuarios |
+| POST | `/api/auth/login` | Público | Correo y contraseña. El rol sale de la cuenta. Si el cuerpo trae `rol`, se ignora. Devuelve el token |
 | GET | `/api/auth/perfil` | Autenticado | Datos del token |
 | GET | `/api/productos` | Autenticado | Lista la carta |
 | GET | `/api/productos/:id` | Autenticado | Un producto |
@@ -234,9 +234,9 @@ El `.env` local no se publica. En Vercel las mismas variables se cargan en el pa
 
 ## Despliegue en Vercel
 
-La API y el front quedan en la misma URL. `/` abre el ingreso, `/pages/pedidos.html` abre esa pantalla y `/api/...` entra a Express. `frontend/js/api.js` pide rutas relativas que empiezan por `/api`, así que no hay que cambiar la URL entre local y producción.
+La API y el front quedan en la misma URL. `/` y `/login` abren el ingreso. Cada sección tiene su dirección, sin `.html` y sin `/pages/`: `/dashboard`, `/nuevo-pedido`, `/pedidos`, `/cocina`, `/pagos`, `/productos`, `/categorias`, `/inventario`, `/usuarios` y `/turnos`. Una dirección vieja como `/pages/pedidos.html` redirige a `/pedidos`. `/api/...` entra a Express. `frontend/js/api.js` pide rutas relativas que empiezan por `/api`, así que no hay que cambiar la URL entre local y producción.
 
-`vercel.json` deja el proyecto sin framework y sin comando de build. Publica la carpeta `frontend/` en la raíz del sitio y reescribe `/api/(.*)` a la función `api/index.js` (en Vercel esa función se publica en la ruta `/api`). `express.static` sigue sirviendo el front cuando corres `npm start`; en Vercel los estáticos los entrega la CDN y `express.static` no se usa.
+`vercel.json` deja el proyecto sin framework y sin comando de build. Publica la carpeta `frontend/` en la raíz del sitio, activa `cleanUrls` para quitar `.html` y reescribe `/api/(.*)` a la función `api/index.js` (en Vercel esa función se publica en la ruta `/api`). En local, `src/app.js` sirve las mismas direcciones y `express.static` entrega el CSS, el JavaScript y el logo. En Vercel los estáticos los entrega la CDN.
 
 Vercel no incluye MySQL. La opción gratuita más simple, de las tres habituales, es **TiDB Cloud Starter** (antes Serverless):
 
@@ -310,15 +310,14 @@ Para comprobar: `USE restogest;` y `SELECT correo FROM usuarios;`. Deben salir l
 ### 4. Probar la URL pública
 
 1. Abre la URL en el navegador. Debe salir el ingreso de RestoGest.
-2. Entra con `admin@restogest.com`, su contraseña y rol Administrador. Tiene que abrir el dashboard.
-3. Abre `https://TU-PROYECTO.vercel.app/pages/pedidos.html` ya con la sesión, o entra de nuevo y navega hasta Pedidos.
+2. Entra con `admin@restogest.com` y su contraseña. No hay que elegir rol: la cuenta es de administrador y abre `/dashboard`.
+3. Abre `https://TU-PROYECTO.vercel.app/pedidos` ya con la sesión, o entra de nuevo y navega hasta Pedidos. Recargar esa dirección no debe dar 404.
 4. En Postman, `POST https://TU-PROYECTO.vercel.app/api/auth/login` con cabecera `Content-Type: application/json` y este cuerpo:
 
 ```json
 {
   "correo": "admin@restogest.com",
-  "clave": "<contraseña>",
-  "rol": "Administrador"
+  "clave": "<contraseña>"
 }
 ```
 

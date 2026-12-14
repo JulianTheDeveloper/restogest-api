@@ -43,10 +43,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  raiz.innerHTML = UI.cargando('Cargando la cocina...');
   try {
     await cargar();
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
   }
 
   async function cargar() {
@@ -64,9 +65,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       .sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
     const contenido = lista.length
       ? lista.map((pedido) => tarjetaPedido(pedido, columna)).join('')
-      : '<p class="texto-suave">No hay pedidos.</p>';
+      : '<p class="columna-vacia">No hay pedidos.</p>';
     return `
-      <section class="columna-kanban" aria-label="${UI.escapar(columna.titulo)}">
+      <section class="columna-kanban columna-${columna.estado}" aria-label="${UI.escapar(columna.titulo)}">
         <h2>${UI.escapar(columna.titulo)} <span class="insignia insignia-neutro">${lista.length}</span></h2>
         ${contenido}
       </section>`;
@@ -85,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <p class="texto-suave">Pedido #${pedido.id} · ${UI.escapar(pedido.mesero)}</p>
         <p class="texto-suave">${UI.escapar(UI.formatoFecha(pedido.fecha))}</p>
         <ul>${lineas}</ul>
-        <strong>${UI.formatoCOP(pedido.total)}</strong>
+        <strong class="precio">${UI.formatoCOP(pedido.total)}</strong>
         ${boton}
       </article>`;
   }

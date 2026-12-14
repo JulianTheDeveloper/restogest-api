@@ -1,36 +1,27 @@
 /**
  * Sesión real contra POST /api/auth/login.
- * El token vive en localStorage y el menú sigue dependiendo del rol visible.
+ * El rol no se elige en el formulario: llega en la respuesta y arma el menú.
  */
 const Auth = (() => {
   const CLAVE = 'restogest-sesion';
 
   const PAGINAS = [
-    { id: 'dashboard', archivo: 'dashboard.html', texto: 'Dashboard', grupo: 'Operación', roles: ['Administrador', 'Mesero'] },
-    { id: 'nuevo-pedido', archivo: 'nuevo-pedido.html', texto: 'Nuevo pedido', grupo: 'Operación', roles: ['Administrador', 'Mesero'] },
-    { id: 'pedidos', archivo: 'pedidos.html', texto: 'Pedidos', grupo: 'Operación', roles: ['Administrador', 'Mesero', 'Cajero'] },
-    { id: 'cocina', archivo: 'cocina.html', texto: 'Cocina', grupo: 'Operación', roles: ['Administrador', 'Cocina'] },
-    { id: 'pagos', archivo: 'pagos.html', texto: 'Pagos', grupo: 'Operación', roles: ['Administrador', 'Cajero'] },
-    { id: 'productos', archivo: 'productos.html', texto: 'Productos', grupo: 'Gestión', roles: ['Administrador'] },
-    { id: 'categorias', archivo: 'categorias.html', texto: 'Categorías', grupo: 'Gestión', roles: ['Administrador'] },
-    { id: 'inventario', archivo: 'inventario.html', texto: 'Inventario', grupo: 'Gestión', roles: ['Administrador'] },
-    { id: 'usuarios', archivo: 'usuarios.html', texto: 'Usuarios', grupo: 'Gestión', roles: ['Administrador'] },
-    { id: 'turnos', archivo: 'turnos.html', texto: 'Turnos', grupo: 'Gestión', roles: ['Administrador'] }
+    { id: 'dashboard', ruta: '/dashboard', texto: 'Dashboard', grupo: 'Operación', roles: ['Administrador', 'Mesero'] },
+    { id: 'nuevo-pedido', ruta: '/nuevo-pedido', texto: 'Nuevo pedido', grupo: 'Operación', roles: ['Administrador', 'Mesero'] },
+    { id: 'pedidos', ruta: '/pedidos', texto: 'Pedidos', grupo: 'Operación', roles: ['Administrador', 'Mesero', 'Cajero'] },
+    { id: 'cocina', ruta: '/cocina', texto: 'Cocina', grupo: 'Operación', roles: ['Administrador', 'Cocina'] },
+    { id: 'pagos', ruta: '/pagos', texto: 'Pagos', grupo: 'Operación', roles: ['Administrador', 'Cajero'] },
+    { id: 'productos', ruta: '/productos', texto: 'Productos', grupo: 'Gestión', roles: ['Administrador'] },
+    { id: 'categorias', ruta: '/categorias', texto: 'Categorías', grupo: 'Gestión', roles: ['Administrador'] },
+    { id: 'inventario', ruta: '/inventario', texto: 'Inventario', grupo: 'Gestión', roles: ['Administrador'] },
+    { id: 'usuarios', ruta: '/usuarios', texto: 'Usuarios', grupo: 'Gestión', roles: ['Administrador'] },
+    { id: 'turnos', ruta: '/turnos', texto: 'Turnos', grupo: 'Gestión', roles: ['Administrador'] }
   ];
 
-  function enPaginas() {
-    return location.pathname.replace(/\\/g, '/').indexOf('/pages/') !== -1;
-  }
-
-  function ruta(archivo) {
-    if (archivo === 'index.html') return enPaginas() ? '../index.html' : 'index.html';
-    return enPaginas() ? archivo : `pages/${archivo}`;
-  }
-
   function inicioPorRol(rol) {
-    if (rol === 'Cocina') return 'cocina.html';
-    if (rol === 'Cajero') return 'pedidos.html';
-    return 'dashboard.html';
+    if (rol === 'Cocina') return '/cocina';
+    if (rol === 'Cajero') return '/pedidos';
+    return '/dashboard';
   }
 
   function obtenerSesion() {
@@ -62,12 +53,12 @@ const Auth = (() => {
   function exigir(paginaId) {
     const sesion = obtenerSesion();
     if (!sesion) {
-      location.replace(ruta('index.html'));
+      location.replace('/login');
       return null;
     }
     const pagina = PAGINAS.find((item) => item.id === paginaId);
     if (!pagina || pagina.roles.indexOf(sesion.rol) === -1) {
-      location.replace(ruta(inicioPorRol(sesion.rol)));
+      location.replace(inicioPorRol(sesion.rol));
       return null;
     }
     return sesion;
@@ -75,7 +66,7 @@ const Auth = (() => {
 
   function redirigirSiHaySesion() {
     const sesion = obtenerSesion();
-    if (sesion) location.replace(ruta(inicioPorRol(sesion.rol)));
+    if (sesion) location.replace(inicioPorRol(sesion.rol));
     return sesion;
   }
 
@@ -85,23 +76,21 @@ const Auth = (() => {
 
   /**
    * Valida el formulario y pide el token a la API.
-   * @param {{ correo: string, clave: string, rol: string }} datos
+   * El rol lo devuelve la cuenta; el cuerpo solo lleva correo y clave.
+   * @param {{ correo: string, clave: string }} datos
    */
   async function ingresar(datos) {
     const limpio = String(datos.correo || '').trim().toLowerCase();
     const claveLimpia = String(datos.clave || '');
-    const rolLimpio = String(datos.rol || '').trim();
 
     if (!limpio) return { ok: false, campo: 'correo', mensaje: 'Este campo es obligatorio' };
     if (!correoValido(limpio)) return { ok: false, campo: 'correo', mensaje: 'Ingresa un correo válido' };
     if (!claveLimpia) return { ok: false, campo: 'clave', mensaje: 'Este campo es obligatorio' };
-    if (!rolLimpio) return { ok: false, campo: 'rol', mensaje: 'Este campo es obligatorio' };
 
     try {
       const respuesta = await Api.post('/api/auth/login', {
         correo: limpio,
-        clave: claveLimpia,
-        rol: rolLimpio
+        clave: claveLimpia
       });
       Api.guardarToken(respuesta.token);
       const sesion = {
@@ -111,7 +100,7 @@ const Auth = (() => {
         usuarioId: respuesta.usuario.id_usuario
       };
       guardarSesion(sesion);
-      return { ok: true, destino: ruta(inicioPorRol(sesion.rol)) };
+      return { ok: true, destino: inicioPorRol(sesion.rol) };
     } catch (error) {
       const campo = (error.data && error.data.campo) || 'clave';
       return { ok: false, campo, mensaje: error.message || 'No se pudo iniciar sesión' };
@@ -125,7 +114,6 @@ const Auth = (() => {
     exigir,
     redirigirSiHaySesion,
     ingresar,
-    ruta,
     inicioPorRol
   };
 })();

@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     titulo: 'Dashboard',
     subtitulo: 'Así va la operación de hoy'
   });
-  raiz.innerHTML = '<p class="texto-suave">Cargando el resumen...</p>';
+  raiz.innerHTML = UI.cargando('Cargando el resumen...');
 
   function esHoy(iso) {
     const fecha = new Date(iso);
@@ -81,6 +81,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         ${UI.tabla(['Pedido', 'Mesa', 'Mesero', 'Estado', 'Total', 'Fecha'], filas, 'Todavía no hay pedidos.')}
       </section>`;
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
   }
 });

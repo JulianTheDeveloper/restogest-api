@@ -36,10 +36,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     registrar();
   });
 
+  raiz.innerHTML = UI.cargando('Cargando la caja...');
   try {
     await cargar();
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
   }
 
   async function cargar() {

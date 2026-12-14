@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     titulo: 'Categorías',
     subtitulo: 'Agrupa los productos del menú'
   });
-  raiz.innerHTML = '<p class="texto-suave">Cargando categorías...</p>';
+  raiz.innerHTML = UI.cargando('Cargando categorías...');
 
   let texto = '';
   let uso = '';
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await cargar();
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
     return;
   }
 

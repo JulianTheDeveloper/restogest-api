@@ -11,6 +11,7 @@ router.post(
   validarCuerpo({
     correo: { requerido: true, tipo: 'email' },
     clave: { requerido: true, crudo: true, maxLength: 100 },
+    // Opcional. El servicio no lo usa: el rol sale de la cuenta.
     rol: { maxLength: 40 }
   }),
   asyncHandler(authController.login)

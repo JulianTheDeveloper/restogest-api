@@ -54,6 +54,59 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' });
 });
 
+/**
+ * Pantallas en frontend/<seccion>.html. Se abren como /seccion, sin .html
+ * y sin /pages/, igual que cleanUrls en Vercel. El refresco cae en la misma
+ * dirección en local y en el despliegue.
+ */
+const SECCIONES = [
+  'login',
+  'dashboard',
+  'nuevo-pedido',
+  'pedidos',
+  'cocina',
+  'pagos',
+  'productos',
+  'categorias',
+  'inventario',
+  'usuarios',
+  'turnos'
+];
+
+function destinoDeSeccion(nombre) {
+  const limpio = String(nombre || '')
+    .replace(/\.html$/i, '')
+    .toLowerCase();
+  return SECCIONES.includes(limpio) ? `/${limpio}` : '/login';
+}
+
+app.get('/', (req, res) => {
+  res.redirect(302, '/login');
+});
+
+app.get(['/index', '/index.html'], (req, res) => {
+  res.redirect(302, '/login');
+});
+
+app.get(['/pages', '/pages/'], (req, res) => {
+  res.redirect(302, '/login');
+});
+
+app.get('/pages/:nombre', (req, res) => {
+  res.redirect(302, destinoDeSeccion(req.params.nombre));
+});
+
+app.get('/:seccion', (req, res, next) => {
+  const crudo = String(req.params.seccion || '');
+  const nombre = crudo.replace(/\.html$/i, '').toLowerCase();
+  if (!SECCIONES.includes(nombre)) return next();
+  if (crudo !== nombre) {
+    res.redirect(302, `/${nombre}`);
+    return;
+  }
+  res.sendFile(path.join(__dirname, '..', 'frontend', `${nombre}.html`));
+});
+
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 app.use(errorMiddleware);

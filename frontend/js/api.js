@@ -76,8 +76,7 @@ const Api = (() => {
       } catch (error) {
         /* sin sesión que borrar */
       }
-      const enPaginas = location.pathname.replace(/\\/g, '/').indexOf('/pages/') !== -1;
-      location.replace(enPaginas ? '../index.html' : 'index.html');
+      location.replace('/login');
     }
 
     if (!respuesta.ok) {
