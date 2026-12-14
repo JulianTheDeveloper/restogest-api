@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           </select>
         </div>
       </div>
-      <div id="resultado"><p class="texto-suave">Cargando inventario...</p></div>
+      <div id="resultado">${UI.cargando('Cargando inventario...')}</div>
     </section>`;
 
   document.getElementById('buscar').addEventListener('input', (evento) => {
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await cargar();
     pintar();
   } catch (error) {
-    document.getElementById('resultado').innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    document.getElementById('resultado').innerHTML = UI.estadoError(error.message);
   }
 
   async function cargar() {

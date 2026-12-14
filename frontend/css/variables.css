@@ -29,8 +29,9 @@
   --color-fila-alerta: #fff7ed;
   --color-sombra: rgb(63 42 29 / 12%);
 
-  --fuente-titulo: "Poppins", "Segoe UI", sans-serif;
-  --fuente-texto: "Inter", "Segoe UI", sans-serif;
+  --fuente-titulo: "Fira Sans", "Segoe UI", sans-serif;
+  --fuente-texto: "Fira Sans", "Segoe UI", sans-serif;
+  --fuente-datos: "Fira Code", ui-monospace, monospace;
 
   --espacio-2: 0.25rem;
   --espacio-4: 0.5rem;
@@ -50,7 +51,7 @@
   --sombra-md: 0 8px 24px var(--color-sombra);
   --sombra-lg: 0 18px 50px rgb(63 42 29 / 18%);
 
-  --ancho-sidebar: 260px;
-  --alto-header: 72px;
+  --ancho-sidebar: 248px;
+  --alto-header: 64px;
   --transicion: 0.18s ease;
 }

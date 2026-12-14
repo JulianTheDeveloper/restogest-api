@@ -86,14 +86,32 @@ const UI = (() => {
     return `<span class="insignia ${clase}">${escapar(visible)}</span>`;
   }
 
+  const COLUMNAS_NUMERICAS = new Set(['Total', 'Monto', 'Precio', 'Stock', 'Stock mínimo']);
+
+  function cargando(mensaje) {
+    return `<div class="estado estado-carga" role="status" aria-live="polite" aria-busy="true"><span class="estado-puntos" aria-hidden="true"></span><p>${escapar(mensaje || 'Cargando...')}</p></div>`;
+  }
+
+  function estadoVacio(mensaje) {
+    return `<div class="estado estado-vacio"><span class="estado-icono" aria-hidden="true">${icono('caja')}</span><p>${escapar(mensaje || 'No hay registros para mostrar.')}</p></div>`;
+  }
+
+  function estadoError(mensaje) {
+    return `<div class="estado estado-error" role="alert"><span class="estado-icono" aria-hidden="true">${icono('alerta')}</span><p>${escapar(mensaje || 'No se pudo cargar la información.')}</p></div>`;
+  }
+
   function tabla(columnas, filas, mensajeVacio) {
-    if (!filas.length) {
-      return `<div class="vacio">${escapar(mensajeVacio || 'No hay registros para mostrar.')}</div>`;
-    }
-    const encabezado = columnas.map((columna) => `<th>${escapar(columna)}</th>`).join('');
+    if (!filas.length) return estadoVacio(mensajeVacio);
+    const encabezado = columnas.map((columna) => {
+      const numerica = COLUMNAS_NUMERICAS.has(columna);
+      return `<th scope="col"${numerica ? ' class="num"' : ''}>${escapar(columna)}</th>`;
+    }).join('');
     const cuerpo = filas.map((fila) => {
       const clase = fila.alerta ? ' class="fila-alerta"' : '';
-      const celdas = fila.celdas.map((celda) => `<td>${celda}</td>`).join('');
+      const celdas = fila.celdas.map((celda, indice) => {
+        const numerica = COLUMNAS_NUMERICAS.has(columnas[indice]);
+        return `<td${numerica ? ' class="num"' : ''}>${celda}</td>`;
+      }).join('');
       return `<tr${clase}>${celdas}</tr>`;
     }).join('');
     return `<div class="tabla-contenedor"><table><thead><tr>${encabezado}</tr></thead><tbody>${cuerpo}</tbody></table></div>`;
@@ -118,7 +136,7 @@ const UI = (() => {
     asegurarZonas();
     const aviso = document.createElement('div');
     aviso.className = `toast ${tipo === 'error' ? 'toast-error' : 'toast-exito'}`;
-    aviso.setAttribute('role', 'status');
+    aviso.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
     aviso.textContent = mensaje;
     document.getElementById('zona-toast').appendChild(aviso);
     window.setTimeout(() => aviso.remove(), 3600);
@@ -131,7 +149,26 @@ const UI = (() => {
   }
 
   function alTeclaModal(evento) {
-    if (evento.key === 'Escape') cerrarModal();
+    if (evento.key === 'Escape') {
+      cerrarModal();
+      return;
+    }
+    if (evento.key !== 'Tab') return;
+    const zona = document.getElementById('zona-modal');
+    if (!zona) return;
+    const focos = [...zona.querySelectorAll('button, [href], input, select, textarea')].filter((elemento) => {
+      return !elemento.disabled && elemento.tabIndex !== -1;
+    });
+    if (!focos.length) return;
+    const primero = focos[0];
+    const ultimo = focos[focos.length - 1];
+    if (evento.shiftKey && document.activeElement === primero) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      evento.preventDefault();
+      primero.focus();
+    }
   }
 
   function abrirCapa(html) {
@@ -153,7 +190,7 @@ const UI = (() => {
           <input type="checkbox" name="${escapar(campo.nombre)}" ${campo.valor ? 'checked' : ''}>
           ${escapar(campo.etiqueta)}
         </label>
-        <p class="campo-error" id="error-${escapar(campo.nombre)}"></p>`;
+        <p class="campo-error" id="error-${escapar(campo.nombre)}" aria-live="polite"></p>`;
     }
 
     let control = '';
@@ -174,7 +211,7 @@ const UI = (() => {
       <div class="campo">
         <label for="${id}">${escapar(campo.etiqueta)}</label>
         ${control}
-        <p class="campo-error" id="error-${escapar(campo.nombre)}"></p>
+        <p class="campo-error" id="error-${escapar(campo.nombre)}" aria-live="polite"></p>
       </div>`;
   }
 
@@ -293,6 +330,7 @@ const UI = (() => {
       }
       const boton = formulario.querySelector('[type="submit"]');
       boton.disabled = true;
+      boton.setAttribute('aria-busy', 'true');
       try {
         const resultado = await alEnviar(valores);
         if (!resultado) {
@@ -307,7 +345,10 @@ const UI = (() => {
       } catch (error) {
         toast(error.message || 'No se pudo guardar', 'error');
       } finally {
-        if (boton.isConnected) boton.disabled = false;
+        if (boton.isConnected) {
+          boton.disabled = false;
+          boton.removeAttribute('aria-busy');
+        }
       }
     });
   }
@@ -356,17 +397,18 @@ const UI = (() => {
       if (grupos.length > 1) menu += `<p class="menu-grupo">${escapar(grupo)}</p>`;
       permitidas.filter((item) => item.grupo === grupo).forEach((item) => {
         const activo = item.id === pagina;
-        menu += `<a class="menu-enlace${activo ? ' activo' : ''}" href="${item.archivo}" ${activo ? 'aria-current="page"' : ''}>${icono(item.id)}<span>${escapar(item.texto)}</span></a>`;
+        menu += `<a class="menu-enlace${activo ? ' activo' : ''}" href="${item.ruta}" ${activo ? 'aria-current="page"' : ''}>${icono(item.id)}<span>${escapar(item.texto)}</span></a>`;
       });
     });
 
     const app = document.createElement('div');
     app.className = 'app';
     app.innerHTML = `
+      <a class="saltar" href="#contenido">Saltar al contenido</a>
       <button type="button" class="overlay" id="overlay" hidden aria-label="Cerrar menú"></button>
       <aside class="sidebar" id="sidebar">
-        <a class="marca" href="${Auth.ruta(Auth.inicioPorRol(sesion.rol))}">
-          <img src="../assets/img/logo.svg" alt="">
+        <a class="marca" href="${Auth.inicioPorRol(sesion.rol)}">
+          <img src="/assets/img/logo.svg" alt="">
           <span class="marca-texto">
             <strong>RestoGest</strong>
             <span>Gestión de restaurante</span>
@@ -386,12 +428,12 @@ const UI = (() => {
           <div class="header-acciones">
             <div class="usuario-chip">
               <strong>${escapar(sesion.nombre)}</strong>
-              <span>${escapar(sesion.rol)}</span>
+              <span class="insignia insignia-neutro">${escapar(sesion.rol)}</span>
             </div>
-            <button type="button" class="btn btn-fantasma btn-sm" id="btn-salir">Cerrar sesión</button>
+            <button type="button" class="btn btn-fantasma" id="btn-salir">Cerrar sesión</button>
           </div>
         </header>
-        <main class="contenido" id="contenido"></main>
+        <main class="contenido" id="contenido" tabindex="-1"></main>
       </div>`;
 
     document.body.prepend(app);
@@ -400,7 +442,7 @@ const UI = (() => {
     document.getElementById('overlay').addEventListener('click', () => alternarMenu(false));
     document.getElementById('btn-salir').addEventListener('click', () => {
       Auth.cerrarSesion();
-      location.replace(Auth.ruta('index.html'));
+      location.replace('/login');
     });
     return document.getElementById('contenido');
   }
@@ -412,6 +454,9 @@ const UI = (() => {
     formatoFecha,
     formatoDia,
     insignia,
+    cargando,
+    estadoVacio,
+    estadoError,
     tabla,
     toast,
     modal,

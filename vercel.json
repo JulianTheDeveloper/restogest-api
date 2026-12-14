@@ -3,6 +3,40 @@
   "framework": null,
   "buildCommand": null,
   "outputDirectory": "frontend",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/login",
+      "permanent": false
+    },
+    {
+      "source": "/index",
+      "destination": "/login",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "destination": "/login",
+      "permanent": false
+    },
+    {
+      "source": "/pages",
+      "destination": "/login",
+      "permanent": false
+    },
+    {
+      "source": "/pages/:pagina.html",
+      "destination": "/:pagina",
+      "permanent": false
+    },
+    {
+      "source": "/pages/:pagina",
+      "destination": "/:pagina",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

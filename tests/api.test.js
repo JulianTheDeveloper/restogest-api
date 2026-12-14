@@ -35,8 +35,7 @@ describe('POST /api/auth/login', () => {
 
     const respuesta = await request(app).post('/api/auth/login').send({
       correo: 'admin@restogest.com',
-      clave: 'clave-de-prueba',
-      rol: 'Administrador'
+      clave: 'clave-de-prueba'
     });
 
     expect(respuesta.status).toBe(200);
@@ -44,6 +43,20 @@ describe('POST /api/auth/login', () => {
     expect(respuesta.body.usuario.rol).toBe('admin');
     expect(respuesta.body.usuario.rolNombre).toBe('Administrador');
     expect(respuesta.body.usuario.contrasena).toBeUndefined();
+  });
+
+  test('ignora un rol enviado y usa el de la cuenta', async () => {
+    usuarioRepo.buscarPorCorreo.mockResolvedValue(usuarioAdmin);
+
+    const respuesta = await request(app).post('/api/auth/login').send({
+      correo: 'admin@restogest.com',
+      clave: 'clave-de-prueba',
+      rol: 'Cocina'
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.usuario.rol).toBe('admin');
+    expect(respuesta.body.usuario.rolNombre).toBe('Administrador');
   });
 
   test('responde 401 si la contraseña no coincide', async () => {
@@ -56,6 +69,18 @@ describe('POST /api/auth/login', () => {
 
     expect(respuesta.status).toBe(401);
     expect(respuesta.body.error).toMatch(/contraseña/i);
+  });
+
+  test('responde 403 si la cuenta está inactiva', async () => {
+    usuarioRepo.buscarPorCorreo.mockResolvedValue({ ...usuarioAdmin, estado: 'inactivo' });
+
+    const respuesta = await request(app).post('/api/auth/login').send({
+      correo: 'admin@restogest.com',
+      clave: 'clave-de-prueba'
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(respuesta.body.error).toMatch(/inactivo/i);
   });
 
   test('responde 401 si el correo no existe', async () => {

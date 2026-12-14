@@ -1,40 +1,13 @@
 /**
- * Pantalla de ingreso. El rol se puede cargar desde la API;
- * si el servidor no responde, quedan los cuatro roles del sistema.
+ * Pantalla de ingreso. El rol lo resuelve el servidor con la cuenta.
  */
 document.addEventListener('DOMContentLoaded', () => {
   if (Auth.redirigirSiHaySesion()) return;
 
-  const selectRol = document.getElementById('rol');
-  const rolesLocales = ['Administrador', 'Mesero', 'Cocina', 'Cajero'];
-
-  function llenarRoles(nombres) {
-    const elegido = selectRol.value;
-    selectRol.innerHTML = '<option value="">Selecciona un rol</option>';
-    nombres.forEach((nombre) => {
-      const opcion = document.createElement('option');
-      opcion.value = nombre;
-      opcion.textContent = nombre;
-      selectRol.appendChild(opcion);
-    });
-    if (elegido) selectRol.value = elegido;
-  }
-
-  llenarRoles(rolesLocales);
-  Api.get('/api/roles')
-    .then((roles) => {
-      if (Array.isArray(roles) && roles.length) llenarRoles(roles.map((rol) => rol.nombre));
-    })
-    .catch(() => {
-      /* Se quedan los roles locales para que el formulario siga usable. */
-    });
-
   document.querySelectorAll('[data-cuenta]').forEach((boton) => {
     boton.addEventListener('click', () => {
-      const partes = boton.dataset.cuenta.split('|');
-      document.getElementById('correo').value = partes[0];
+      document.getElementById('correo').value = boton.dataset.cuenta;
       document.getElementById('clave').value = '';
-      selectRol.value = partes[1];
       limpiarErrores();
       document.getElementById('clave').focus();
     });
@@ -44,20 +17,24 @@ document.addEventListener('DOMContentLoaded', () => {
     evento.preventDefault();
     limpiarErrores();
     const boton = evento.target.querySelector('[type="submit"]');
+    const texto = boton.textContent;
     boton.disabled = true;
+    boton.setAttribute('aria-busy', 'true');
+    boton.textContent = 'Entrando...';
     const resultado = await Auth.ingresar({
       correo: document.getElementById('correo').value,
-      clave: document.getElementById('clave').value,
-      rol: selectRol.value
+      clave: document.getElementById('clave').value
     });
     boton.disabled = false;
+    boton.removeAttribute('aria-busy');
+    boton.textContent = texto;
     if (!resultado.ok) {
       const campo = document.getElementById(resultado.campo);
       if (campo) {
         campo.setAttribute('aria-invalid', 'true');
         campo.focus();
       }
-      const aviso = document.getElementById(`error-${resultado.campo}`);
+      const aviso = document.getElementById(`error-${resultado.campo}`) || document.getElementById('error-clave');
       if (aviso) aviso.textContent = resultado.mensaje;
       return;
     }
@@ -65,9 +42,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function limpiarErrores() {
-    ['correo', 'clave', 'rol'].forEach((id) => {
-      document.getElementById(id).removeAttribute('aria-invalid');
-      document.getElementById(`error-${id}`).textContent = '';
+    ['correo', 'clave'].forEach((id) => {
+      const campo = document.getElementById(id);
+      if (campo) campo.removeAttribute('aria-invalid');
+      const aviso = document.getElementById(`error-${id}`);
+      if (aviso) aviso.textContent = '';
     });
   }
 });

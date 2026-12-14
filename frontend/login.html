@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#9a3412">
+  <title>Ingreso · RestoGest</title>
+  <link rel="icon" href="/assets/img/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/variables.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/components.css">
+</head>
+<body>
+  <a class="saltar" href="#form-login">Saltar al formulario</a>
+  <main class="login-pagina">
+    <section class="login-panel" aria-labelledby="marca-titulo">
+      <div class="login-panel-cuerpo">
+        <img src="/assets/img/logo.svg" alt="" width="64" height="64">
+        <h1 id="marca-titulo">RestoGest</h1>
+        <p class="login-lead">Pedidos, cocina, inventario y caja en un solo lugar para restaurantes pequeños y medianos.</p>
+        <ul class="login-puntos">
+          <li>Pedidos en el salón</li>
+          <li>Tablero de cocina</li>
+          <li>Caja e inventario</li>
+        </ul>
+      </div>
+      <p class="login-nota">Proyecto formativo SENA · Análisis y Desarrollo de Software</p>
+    </section>
+    <section class="login-formulario">
+      <div class="login-caja">
+        <p class="sobre-titulo">Ingreso</p>
+        <h2>Bienvenido</h2>
+        <p class="texto-suave">Escribe tu correo y tu contraseña. El rol sale de tu cuenta.</p>
+        <div class="cuentas-demo">
+          <p class="cuentas-titulo" id="cuentas-titulo">Cuentas de demostración</p>
+          <div class="cuentas-rejilla" role="group" aria-labelledby="cuentas-titulo">
+            <button type="button" class="cuenta-demo" data-cuenta="admin@restogest.com">
+              <strong>Laura Gómez</strong>
+              <span>Administrador · admin@restogest.com</span>
+            </button>
+            <button type="button" class="cuenta-demo" data-cuenta="mesero@restogest.com">
+              <strong>Camilo Rojas</strong>
+              <span>Mesero · mesero@restogest.com</span>
+            </button>
+            <button type="button" class="cuenta-demo" data-cuenta="cocina@restogest.com">
+              <strong>Andrea Ruiz</strong>
+              <span>Cocina · cocina@restogest.com</span>
+            </button>
+            <button type="button" class="cuenta-demo" data-cuenta="cajero@restogest.com">
+              <strong>Julián Pérez</strong>
+              <span>Cajero · cajero@restogest.com</span>
+            </button>
+          </div>
+        </div>
+        <form id="form-login" class="formulario" novalidate>
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input id="correo" name="correo" type="email" autocomplete="username" required aria-describedby="error-correo">
+            <p class="campo-error" id="error-correo" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <input id="clave" name="clave" type="password" autocomplete="current-password" required aria-describedby="error-clave">
+            <p class="campo-error" id="error-clave" aria-live="polite"></p>
+          </div>
+          <button type="submit" class="btn btn-primario btn-bloque">Entrar</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

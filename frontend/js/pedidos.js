@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           </select>
         </div>
       </div>
-      <div id="resultado"><p class="texto-suave">Cargando pedidos...</p></div>
+      <div id="resultado">${UI.cargando('Cargando pedidos...')}</div>
     </section>`;
 
   document.getElementById('buscar').addEventListener('input', (evento) => {
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     pedidos = (await Api.get('/api/pedidos')).map(Api.mapas.pedido);
     pintar();
   } catch (error) {
-    document.getElementById('resultado').innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    document.getElementById('resultado').innerHTML = UI.estadoError(error.message);
   }
 
   function listaPedidos() {

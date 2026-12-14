@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const usuarioRepo = require('../repositories/usuario.repository');
 const AppError = require('../utils/app-error');
-const { codigoDeRol, nombreDeRol } = require('../constants/roles');
+const { nombreDeRol } = require('../constants/roles');
 const { nombreCompleto } = require('../utils/presentar');
 
 /**
@@ -13,7 +13,8 @@ const HASH_DE_RELLENO = '$2b$10$kxfiR/RvBdiyv3gVtYCaC.WX/ktU9XdjHeJkqqfmWiXKJ/A0
 
 /**
  * Comprueba correo y contraseña con bcrypt y firma un JWT.
- * El rol del token sale de la base, no del formulario.
+ * El rol del token sale de la cuenta. Si el cuerpo trae `rol`, se ignora:
+ * un cliente viejo puede seguir enviándolo y el ingreso no cambia.
  * @param {{ correo: string, clave: string, rol?: string }} datos
  */
 async function login(datos) {
@@ -34,13 +35,6 @@ async function login(datos) {
   }
   if (usuario.estado !== 'activo') {
     throw new AppError('Este usuario está inactivo', 403, { campo: 'correo' });
-  }
-
-  if (datos.rol) {
-    const codigo = codigoDeRol(datos.rol);
-    if (!codigo || codigo !== usuario.rol_codigo) {
-      throw new AppError('El rol seleccionado no corresponde a este usuario', 403, { campo: 'rol' });
-    }
   }
 
   const secreto = process.env.JWT_SECRET;

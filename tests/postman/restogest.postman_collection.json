@@ -68,7 +68,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Administrador\"\n}"
+          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"{{clave}}\"\n}"
         },
         "url": "{{baseUrl}}/api/auth/login"
       },
@@ -116,7 +116,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"incorrecta\",\n  \"rol\": \"Administrador\"\n}"
+          "raw": "{\n  \"correo\": \"admin@restogest.com\",\n  \"clave\": \"incorrecta\"\n}"
         },
         "url": "{{baseUrl}}/api/auth/login"
       },
@@ -308,7 +308,7 @@
         "url": "{{baseUrl}}/api/auth/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"correo\": \"cajero@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Cajero\"\n}"
+          "raw": "{\n  \"correo\": \"cajero@restogest.com\",\n  \"clave\": \"{{clave}}\"\n}"
         }
       },
       "event": [
@@ -348,7 +348,7 @@
         "url": "{{baseUrl}}/api/auth/login",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"correo\": \"mesero@restogest.com\",\n  \"clave\": \"{{clave}}\",\n  \"rol\": \"Mesero\"\n}"
+          "raw": "{\n  \"correo\": \"mesero@restogest.com\",\n  \"clave\": \"{{clave}}\"\n}"
         }
       },
       "event": [

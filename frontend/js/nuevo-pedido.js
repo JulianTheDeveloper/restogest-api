@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <label for="buscar">Buscar producto</label>
           <input id="buscar" type="search" placeholder="Ej. ajiaco, jugo, arepa">
         </div>
-        <div id="catalogo" class="catalogo"><p class="texto-suave">Cargando menú...</p></div>
+        <div id="catalogo" class="catalogo">${UI.cargando('Cargando el menú...')}</div>
       </section>
       <section class="tarjeta">
         <h2>Cuenta de la mesa</h2>
@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     productos = (await Api.get('/api/productos')).map(Api.mapas.producto);
   } catch (error) {
-    document.getElementById('catalogo').innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    document.getElementById('catalogo').innerHTML = UI.estadoError(error.message);
   }
   pintarCatalogo();
   pintarTicket();
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const nodo = document.getElementById('catalogo');
     if (!nodo) return;
     if (!lista.length) {
-      nodo.innerHTML = '<div class="vacio">No hay productos disponibles con ese nombre.</div>';
+      nodo.innerHTML = UI.estadoVacio('No hay productos disponibles con ese nombre.');
       return;
     }
     nodo.innerHTML = lista.map((producto) => {
@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!nodo) return;
     if (!lineas.length) {
       nodo.innerHTML = `
-        <div class="vacio">Aún no agregas productos.</div>
+        ${UI.estadoVacio('Aún no agregas productos.')}
         <button type="button" class="btn btn-primario btn-bloque" id="btn-enviar" disabled>Enviar a cocina</button>`;
       return;
     }

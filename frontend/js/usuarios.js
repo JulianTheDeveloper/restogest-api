@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     titulo: 'Usuarios',
     subtitulo: 'Personal, roles y estado de acceso'
   });
-  raiz.innerHTML = '<p class="texto-suave">Cargando usuarios...</p>';
+  raiz.innerHTML = UI.cargando('Cargando usuarios...');
 
   let texto = '';
   let rol = '';
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await cargar();
   } catch (error) {
-    raiz.innerHTML = `<div class="vacio">${UI.escapar(error.message)}</div>`;
+    raiz.innerHTML = UI.estadoError(error.message);
     return;
   }
 
